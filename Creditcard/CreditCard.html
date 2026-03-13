@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Credit Predictor</title>
+  <style>
+    :root{
+      --bg1:#ffe66d;
+      --bg2:#ff6b6b;
+      --bg3:#4ecdc4;
+      --ink:#0f172a;
+      --sub:#475569;
+      --card:#ffffffee;
+      --accent:#7c3aed;
+      --accent-2:#22c55e;
+      --accent-3:#06b6d4;
+      --danger:#ef4444;
+      --ok:#16a34a;
+      --shadow: 0 20px 50px rgba(0,0,0,.15);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans Thai", "Noto Sans", sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, var(--bg1), transparent 60%),
+        radial-gradient(1200px 600px at 100% 0%, var(--bg2), transparent 55%),
+        radial-gradient(1000px 600px at 50% 100%, var(--bg3), transparent 55%),
+        linear-gradient(180deg, #fff8, #fff8);
+      min-height:100%;
+      padding:32px;
+    }
+    .center{ max-width:1100px; margin:0 auto; }
+    .window{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter: saturate(1.2) blur(6px);
+      overflow:hidden;
+    }
+    .titlebar{
+      display:flex; align-items:center; gap:8px;
+      padding:12px 16px; background:#f1f5f9cc; border-bottom:1px solid #e2e8f0;
+    }
+    .dots{display:flex; gap:8px; margin-right:10px}
+    .dot{width:12px; height:12px; border-radius:50%}
+    .dot.red{background:#ff5f57}
+    .dot.yellow{background:#febc2e}
+    .dot.green{background:#28c840}
+    .title{ font-weight:600; letter-spacing:.2px; }
+    .content{padding:20px}
+    .grid{ display:grid; grid-template-columns: repeat(12, 1fr); gap:16px; }
+    .card{ background:white; border:1px solid #e5e7eb; border-radius:14px; padding:16px; }
+    .form .row{ display:grid; grid-template-columns:repeat(12,1fr); gap:12px; }
+    label{ font-size:.86rem; color:var(--sub); display:block; margin-bottom:6px; }
+    input[type="number"], select, input[type="text"]{
+      width:100%; padding:12px 12px; border:1px solid #e5e7eb;
+      border-radius:12px; background:#fff; color:var(--ink);
+      font-size:1rem; outline:none; transition: box-shadow .15s, border-color .15s;
+    }
+    input:focus, select:focus{ box-shadow:0 0 0 4px #a78bfa33; border-color:#a78bfa }
+    .hint{ font-size:.78rem; color:#64748b; margin-top:4px }
+    .actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:10px }
+    button{
+      padding:12px 16px; border:none; border-radius:12px; cursor:pointer;
+      font-weight:600; letter-spacing:.2px;
+      box-shadow: 0 10px 20px rgba(0,0,0,.08);
+      transition: transform .05s ease, filter .2s ease, box-shadow .2s ease;
+    }
+    button:active{ transform: translateY(1px) }
+    .primary{ background:var(--accent); color:#fff }
+    .success{ background:var(--accent-2); color:#06221a }
+    .info{ background:var(--accent-3); color:#042226 }
+    .ghost{ background:#f8fafc; color:#0f172a; border:1px solid #e5e7eb }
+    .danger{ background:var(--danger); color:#fff }
+    .toggle{ display:flex; gap:8px; background:#f1f5f9; padding:6px; border-radius:999px; width:max-content }
+    .toggle input{ display:none }
+    .toggle label{
+      padding:8px 14px; border-radius:999px; cursor:pointer; user-select:none; font-weight:600; color:#334155
+    }
+    .toggle input:checked + label{ background:#fff; border:1px solid #e2e8f0; box-shadow:0 6px 16px rgba(0,0,0,.08) }
+    .panel{
+      white-space:pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      background:#0b1220; color:#e5e7eb; border-radius:12px; padding:14px; overflow:auto; max-height:340px;
+    }
+    .status{
+      font-size:.9rem; padding:8px 12px; border-radius:10px; display:inline-flex; align-items:center; gap:8px; font-weight:600
+    }
+    .status.ok{ background:#dcfce7; color:#14532d }
+    .status.err{ background:#fee2e2; color:#7f1d1d }
+    .two{ grid-column: span 12 }
+    @media (min-width:900px){
+      .left{ grid-column: span 7 }
+      .right{ grid-column: span 5 }
+      .two{ grid-column: span 12 }
+    }
+    .footer{
+      padding:14px 20px; color:#334155; font-size:.9rem; background:#f8fafb; border-top:1px solid #e2e8f0
+    }
+    code{ background:#f1f5f9; padding:2px 6px; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <div class="window">
+      <div class="titlebar">
+        <div class="dots"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div></div>
+        <div class="title">Credit Predictor</div>
+      </div>
+
+      <div class="content">
+        <div class="grid">
+          <section class="card left form">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px">
+              <h3 style="margin:0">Input</h3>
+              <div class="toggle">
+                <input type="radio" id="baseline" name="endpoint" value="baseline" checked>
+                <label for="baseline">Baseline</label>
+                <input type="radio" id="augmented" name="endpoint" value="augmented">
+                <label for="augmented">Augmented</label>
+              </div>
+            </div>
+
+            <div class="row" style="margin-bottom:12px">
+              <div class="two">
+                <div class="hint">All fields are required. Values follow the common “German Credit” schema.</div>
+              </div>
+
+              <div class="col" style="grid-column:span 4">
+                <label for="Age">Age</label>
+                <input id="Age" type="number" min="18" max="100" required placeholder="e.g., 35">
+              </div>
+
+              <div class="col" style="grid-column:span 4">
+                <label for="Sex">Sex</label>
+                <select id="Sex" required>
+                  <option value="" disabled selected>Select…</option>
+                  <option value="male">male</option>
+                  <option value="female">female</option>
+                </select>
+              </div>
+
+              <div class="col" style="grid-column:span 4">
+                <label for="Job">Job</label>
+                <select id="Job" required>
+                  <option value="" disabled selected>Select…</option>
+                  <option value="0">0 – unskilled, non-resident</option>
+                  <option value="1">1 – unskilled, resident</option>
+                  <option value="2">2 – skilled</option>
+                  <option value="3">3 – highly skilled</option>
+                </select>
+              </div>
+
+              <div class="col" style="grid-column:span 4">
+                <label for="Housing">Housing</label>
+                <select id="Housing" required>
+                  <option value="" disabled selected>Select…</option>
+                  <option value="own">own</option>
+                  <option value="rent">rent</option>
+                  <option value="free">free</option>
+                </select>
+              </div>
+
+              <div class="col" style="grid-column:span 4">
+                <label for="Saving_accounts">Saving_accounts</label>
+                <select id="Saving_accounts" required>
+                  <option value="" disabled selected>Select…</option>
+                  <option value="little">little</option>
+                  <option value="moderate">moderate</option>
+                  <option value="quite rich">quite rich</option>
+                  <option value="rich">rich</option>
+                  <option value="unknown">unknown</option>
+                </select>
+              </div>
+
+              <div class="col" style="grid-column:span 4">
+                <label for="Checking_account">Checking_account</label>
+                <select id="Checking_account" required>
+                  <option value="" disabled selected>Select…</option>
+                  <option value="little">little</option>
+                  <option value="moderate">moderate</option>
+                  <option value="rich">rich</option>
+                  <option value="unknown">unknown</option>
+                </select>
+              </div>
+
+              <div class="col" style="grid-column:span 6">
+                <label for="Credit_amount">Credit_amount</label>
+                <input id="Credit_amount" type="number" min="1" step="1" required placeholder="e.g., 2500">
+              </div>
+
+              <div class="col" style="grid-column:span 6">
+                <label for="Duration">Duration (months)</label>
+                <input id="Duration" type="number" min="1" max="72" step="1" required placeholder="e.g., 24">
+              </div>
+
+              <div class="col" style="grid-column:span 12">
+                <label for="Purpose">Purpose</label>
+                <select id="Purpose" required>
+                  <option value="" disabled selected>Select…</option>
+                  <option>car</option>
+                  <option>furniture/equipment</option>
+                  <option>radio/TV</option>
+                  <option>domestic appliance</option>
+                  <option>repairs</option>
+                  <option>education</option>
+                  <option>business</option>
+                  <option>vacation/others</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="primary" id="predictBtn">Predict</button>
+              <button class="success" id="fillDemoBtn" type="button">Fill demo</button>
+              <button class="ghost" id="clearBtn" type="button">Clear form</button>
+              <button class="info" id="pingBtn" type="button">Ping</button>
+            </div>
+          </section>
+
+          <section class="card right">
+            <h3 style="margin-top:0">Request</h3>
+            <div id="requestBox" class="panel" aria-live="polite">{ }</div>
+
+            <h3>Response</h3>
+            <div id="status" class="status" style="display:none"></div>
+            <div id="responseBox" class="panel" aria-live="polite">Waiting for request…</div>
+
+            <div class="actions" style="margin-top:10px">
+              <button class="info" id="copyResponse" type="button">Copy response</button>
+              <button class="ghost" id="clearResponse" type="button">Clear response</button>
+            </div>
+          </section>
+
+          <section class="two">
+            <div class="card">
+              <strong>Endpoints:</strong>
+              <code>http://3.1.50.130/predict/baseline</code> &nbsp;|&nbsp;
+              <code>http://3.1.50.130/predict/augmented</code>
+              <div class="hint" style="margin-top:6px">
+                Uses <code>POST</code> <code>application/json</code> with keys:
+                <em>Age, Sex, Job, Housing, Saving_accounts, Checking_account, Credit_amount, Duration, Purpose</em>.
+              </div>
+              <div class="hint" style="margin-top:6px">
+                If you face CORS errors, serve this file via a local server (e.g., <code>python -m http.server 8000</code>) or enable CORS on the API.
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = sel => document.querySelector(sel);
+
+    const fields = [
+      "Age","Sex","Job","Housing","Saving_accounts","Checking_account","Credit_amount","Duration","Purpose"
+    ];
+
+    function getEndpoint(){
+      const mode = document.querySelector('input[name="endpoint"]:checked').value;
+      return `http://3.1.50.130/predict/${mode}`;
+    }
+
+    function getPayload(){
+      const data = {};
+      for(const k of fields){
+        const el = document.getElementById(k.replaceAll(" ","_"));
+        data[k] = el?.value ?? "";
+      }
+      if(data.Age !== "") data.Age = Number(data.Age);
+      if(data.Job !== "") data.Job = Number(data.Job);
+      if(data.Credit_amount !== "") data.Credit_amount = Number(data.Credit_amount);
+      if(data.Duration !== "") data.Duration = Number(data.Duration);
+      return data;
+    }
+
+    function setRequestPreview(){
+      const payload = getPayload();
+      const endpoint = getEndpoint();
+      const pretty = JSON.stringify({ url:endpoint, method:"POST", body:payload }, null, 2);
+      $("#requestBox").textContent = pretty;
+    }
+
+    function setStatus(ok, text){
+      const s = $("#status");
+      s.style.display = "inline-flex";
+      s.className = "status " + (ok ? "ok" : "err");
+      s.textContent = text;
+    }
+
+    async function predict(){
+      const endpoint = getEndpoint();
+      const body = getPayload();
+
+      for(const k of fields){
+        const v = body[k];
+        if(v === "" || v === null || v === undefined || (typeof v === "number" && Number.isNaN(v))){
+          setStatus(false, `Missing field: ${k}`);
+          $("#responseBox").textContent = "Please complete all fields.";
+          return;
+        }
+      }
+
+      setRequestPreview();
+      setStatus(true, "Sending…");
+
+      try{
+        const res = await fetch(endpoint, {
+          method:"POST",
+          headers: { "Content-Type":"application/json" },
+          body: JSON.stringify(body),
+          mode: "cors"
+        });
+        const text = await res.text();
+        let payload;
+        try{ payload = JSON.parse(text); }
+        catch{ payload = text; }
+        $("#responseBox").textContent = typeof payload === "string"
+          ? payload
+          : JSON.stringify(payload, null, 2);
+        setStatus(res.ok, res.ok ? `OK • ${res.status}` : `Error • ${res.status}`);
+      }catch(err){
+        setStatus(false, "Network error");
+        $("#responseBox").textContent =
+`Could not reach the API.
+
+Possible causes:
+• CORS blocked when opening this file directly
+• Network/endpoint issue
+
+Try running a local server:
+  python -m http.server 8000
+and open http://localhost:8000/ in your browser.`;
+      }
+    }
+
+    async function ping(){
+      const url = getEndpoint();
+      setStatus(true, "Pinging…");
+      try{
+        const res = await fetch(url, { method:"OPTIONS", mode:"cors" });
+        setStatus(res.ok, res.ok ? `Reachable • ${res.status}` : `Not reachable • ${res.status}`);
+        $("#responseBox").textContent = `OPTIONS ${url}\nStatus: ${res.status}`;
+      }catch{
+        setStatus(false, "Ping failed");
+        $("#responseBox").textContent = `Failed to reach ${url}`;
+      }
+    }
+
+    function fillDemo(){
+      $("#Age").value = 35;
+      $("#Sex").value = "male";
+      $("#Job").value = "2";
+      $("#Housing").value = "own";
+      $("#Saving_accounts").value = "moderate";
+      $("#Checking_account").value = "little";
+      $("#Credit_amount").value = 2500;
+      $("#Duration").value = 24;
+      $("#Purpose").value = "car";
+      setRequestPreview();
+    }
+
+    function clearForm(){
+      for(const k of fields){
+        const el = document.getElementById(k.replaceAll(" ","_"));
+        if(!el) continue;
+        if(el.tagName === "SELECT") el.selectedIndex = 0;
+        else el.value = "";
+      }
+      setRequestPreview();
+    }
+
+    function copyResponse(){
+      const txt = $("#responseBox").textContent;
+      navigator.clipboard.writeText(txt).then(()=>{
+        setStatus(true, "Response copied");
+        setTimeout(()=> $("#status").style.display="none", 1200);
+      });
+    }
+
+    function clearResponse(){
+      $("#responseBox").textContent = "Waiting for request…";
+      $("#status").style.display = "none";
+    }
+
+    // wire up
+    $("#predictBtn").addEventListener("click", e => { e.preventDefault(); predict(); });
+    $("#fillDemoBtn").addEventListener("click", e => { e.preventDefault(); fillDemo(); });
+    $("#clearBtn").addEventListener("click", e => { e.preventDefault(); clearForm(); });
+    $("#copyResponse").addEventListener("click", e => { e.preventDefault(); copyResponse(); });
+    $("#clearResponse").addEventListener("click", e => { e.preventDefault(); clearResponse(); });
+    $("#pingBtn").addEventListener("click", e => { e.preventDefault(); ping(); });
+
+    document.querySelectorAll('input,select').forEach(el=>{
+      el.addEventListener('input', setRequestPreview);
+      el.addEventListener('change', setRequestPreview);
+    });
+
+    // initial preview
+    setRequestPreview();
+  </script>
+</body>
+</html>
